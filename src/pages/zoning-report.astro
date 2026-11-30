@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ReportOrder from '../components/ReportOrder.astro';
+import { getDB } from '../lib/db';
+import { REPORT_PRICE, REPORT_PRICE_NUMBER } from '../lib/report';
+
+const db = getDB(Astro.locals);
+const cities = (
+  await db
+    .prepare(`SELECT ci.name || ', ' || s.abbreviation AS label FROM cities ci JOIN counties co ON ci.county_id = co.id JOIN states s ON co.state_id = s.id ORDER BY ci.name`)
+    .all<{ label: string }>()
+).results.map((r) => r.label);
+const sent = Astro.url.searchParams.get('sent') === '1';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: 'ZoningBase parcel zoning report',
+  serviceType: 'Zoning report',
+  provider: { '@type': 'Organization', name: 'ZoningBase', url: 'https://zoningbase.com/' },
+  areaServed: cities.map((c) => ({ '@type': 'City', name: c })),
+  offers: { '@type': 'Offer', price: REPORT_PRICE_NUMBER, priceCurrency: 'USD' },
+};
+---
+
+<Base
+  title={`Parcel Zoning Report: ${REPORT_PRICE}, Delivered in 2 Business Days | ZoningBase`}
+  description={`Order a zoning report for a parcel in ${cities.length} US cities: zoning district from the official map, development standards with code sections, and allowed uses. ${REPORT_PRICE}, PDF by email.`}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <Breadcrumbs crumbs={[{ label: 'Home', href: '/' }, { label: 'Zoning report' }]} />
+    <h1 class="mt-6 text-3xl sm:text-4xl font-bold">Parcel zoning report: {REPORT_PRICE}</h1>
+    <p class="mt-4 leading-relaxed max-w-3xl" id="quick-answer">
+      Send a parcel address in one of the {cities.length} cities we cover. Within 2 business days of payment you receive a PDF that names the parcel's zoning district from the city's official zoning map, lists its development standards with code section references, and says which uses the code allows for your plan.
+    </p>
+
+    <div class="mt-8">
+      <ReportOrder redirectTo="https://zoningbase.com/zoning-report/?sent=1#order" sent={sent} cities={cities} />
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="bg-surface rounded-xl border border-border p-6">
+        <h2 class="font-semibold text-lg">What the report includes</h2>
+        <ol class="mt-3 space-y-2 text-sm text-text-secondary list-decimal list-inside">
+          <li>The parcel's zoning district and any overlay shown on the city's official zoning map.</li>
+          <li>Height limit, floor area ratio, lot size, lot coverage and setbacks, each with its code section.</li>
+          <li>Whether your planned use is permitted, conditional or not listed in that district.</li>
+          <li>Links to every official source used, with the date each was checked.</li>
+        </ol>
+      </div>
+      <div class="bg-surface rounded-xl border border-border p-6">
+        <h2 class="font-semibold text-lg">How ordering works</h2>
+        <ol class="mt-3 space-y-2 text-sm text-text-secondary list-decimal list-inside">
+          <li>Send the order form with the parcel address.</li>
+          <li>We confirm we can cover the parcel and email a secure payment link within 1 business day.</li>
+          <li>The PDF arrives by email within 2 business days of payment.</li>
+          <li>If the parcel's zoning cannot be confirmed from official city sources, you get a full refund.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="mt-6 bg-surface-alt rounded-xl border border-border p-6 text-sm text-text-secondary leading-relaxed">
+      <h2 class="font-semibold text-lg text-text">What the report is not</h2>
+      <p class="mt-2">
+        The report describes what the city's published code and map say. It is not legal advice, a survey, a title search or a guarantee that a permit will be granted. For a variance, rezoning or a dispute, speak to a land use attorney or the city planning department.
+      </p>
+      <p class="mt-2">Orders placed between 24 December and 2 January are delivered from 5 January.</p>
+    </div>
+
+    <h2 class="mt-10 font-semibold text-lg">Cities covered</h2>
+    <p class="mt-2 text-sm text-text-secondary leading-relaxed">{cities.join(' · ')}</p>
+  </div>
+</Base>

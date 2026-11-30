@@ -1,0 +1,126 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getDB } from '../../lib/db';
+import { allZones, asNum } from '../../lib/all-zones';
+
+const rows = await allZones(getDB(Astro.locals));
+const n = rows.length;
+const cities = new Set(rows.map((r) => `${r.city}, ${r.abbreviation}`)).size;
+const states = new Set(rows.map((r) => r.state)).size;
+const withHeight = rows.filter((r) => asNum(r.max_height_ft) != null).length;
+const withLot = rows.filter((r) => asNum(r.min_lot_size_sqft) != null).length;
+const withFar = rows.filter((r) => asNum(r.far) != null).length;
+const pct = (k: number) => Math.round((k / Math.max(n, 1)) * 100);
+const cell = (v: unknown, unit = '') => { const x = asNum(v); return x == null ? '' : `${x.toLocaleString('en-US')}${unit}`; };
+const sortVal = (v: unknown) => { const x = asNum(v); return x == null ? '' : String(x); };
+const updated = '30 November 2026';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'ZoningBase US zoning standards',
+  description: `Height limits, floor area ratio, minimum lot size, setbacks and permitted use counts for ${n} zoning districts in ${cities} US cities.`,
+  url: 'https://zoningbase.com/data/zoning-standards/',
+  creator: { '@type': 'Organization', name: 'ZoningBase', url: 'https://zoningbase.com/' },
+  distribution: [{ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://zoningbase.com/data/zoning-standards.csv' }],
+  spatialCoverage: 'United States',
+};
+---
+
+<Base
+  title="US Zoning Standards Dataset: Heights, Lot Sizes, Setbacks | ZoningBase"
+  description={`Free dataset of ${n} zoning districts in ${cities} US cities: height limits, floor area ratio, minimum lot size, setbacks and permitted uses. Sort online or download the CSV.`}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <Breadcrumbs crumbs={[{ label: 'Home', href: '/' }, { label: 'Data' }]} />
+    <h1 class="mt-6 text-3xl sm:text-4xl font-bold">US zoning standards dataset</h1>
+    <p class="mt-4 leading-relaxed max-w-3xl" id="quick-answer">
+      This table holds {n} zoning districts across {cities} cities in {states} states, with height limits, floor area ratio, minimum lot size, setbacks and the number of permitted uses listed. Sort any column, filter by city, or download the CSV.
+    </p>
+
+    <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-surface rounded-lg border border-border p-4 text-center"><p class="text-2xl font-bold text-brand-700">{n}</p><p class="text-xs text-text-muted mt-1 uppercase tracking-wider">Districts</p></div>
+      <div class="bg-surface rounded-lg border border-border p-4 text-center"><p class="text-2xl font-bold text-brand-700">{pct(withHeight)}%</p><p class="text-xs text-text-muted mt-1 uppercase tracking-wider">With height limit</p></div>
+      <div class="bg-surface rounded-lg border border-border p-4 text-center"><p class="text-2xl font-bold text-brand-700">{pct(withLot)}%</p><p class="text-xs text-text-muted mt-1 uppercase tracking-wider">With min lot size</p></div>
+      <div class="bg-surface rounded-lg border border-border p-4 text-center"><p class="text-2xl font-bold text-brand-700">{pct(withFar)}%</p><p class="text-xs text-text-muted mt-1 uppercase tracking-wider">With FAR</p></div>
+    </div>
+
+    <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
+      <input id="dt-filter" type="search" placeholder="Filter by city or code" class="px-4 py-2 text-sm rounded-lg border border-border bg-surface w-full sm:w-72" />
+      <a href="/data/zoning-standards.csv" class="inline-flex justify-center px-4 py-2 rounded-md bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700">Download CSV</a>
+      <span class="text-xs text-text-muted">Updated {updated}. Blank cells mean the figure is not stated as a single number in our data.</span>
+    </div>
+
+    <div class="mt-4 bg-surface rounded-xl border border-border overflow-x-auto">
+      <table class="w-full text-sm" id="dt">
+        <thead>
+          <tr class="border-b border-border text-left text-xs uppercase tracking-wider text-text-muted">
+            <th class="px-3 py-2 cursor-pointer" data-k="0">City</th>
+            <th class="px-3 py-2 cursor-pointer" data-k="1">Code</th>
+            <th class="px-3 py-2 cursor-pointer hidden md:table-cell" data-k="2">Name</th>
+            <th class="px-3 py-2 cursor-pointer text-right" data-k="3" data-num>Height</th>
+            <th class="px-3 py-2 cursor-pointer text-right hidden sm:table-cell" data-k="4" data-num>FAR</th>
+            <th class="px-3 py-2 cursor-pointer text-right" data-k="5" data-num>Min lot</th>
+            <th class="px-3 py-2 cursor-pointer text-right hidden lg:table-cell" data-k="6" data-num>Front</th>
+            <th class="px-3 py-2 cursor-pointer text-right hidden lg:table-cell" data-k="7" data-num>Rear</th>
+            <th class="px-3 py-2 cursor-pointer text-right hidden lg:table-cell" data-k="8" data-num>Side</th>
+            <th class="px-3 py-2 cursor-pointer text-right hidden sm:table-cell" data-k="9" data-num>Uses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class="border-b border-border-light" data-text={`${r.city} ${r.abbreviation} ${r.zone_code} ${r.zone_name}`.toLowerCase()}>
+              <td class="px-3 py-2 whitespace-nowrap" data-v={r.city}>{r.city}, {r.abbreviation}</td>
+              <td class="px-3 py-2 font-mono font-semibold whitespace-nowrap" data-v={r.zone_code}><a href={r.path} class="text-brand-700 hover:text-brand-600">{r.zone_code}</a></td>
+              <td class="px-3 py-2 hidden md:table-cell" data-v={r.zone_name}>{r.zone_name}</td>
+              <td class="px-3 py-2 text-right tabular-nums" data-v={sortVal(r.max_height_ft)}>{cell(r.max_height_ft, ' ft')}</td>
+              <td class="px-3 py-2 text-right tabular-nums hidden sm:table-cell" data-v={sortVal(r.far)}>{cell(r.far)}</td>
+              <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap" data-v={sortVal(r.min_lot_size_sqft)}>{cell(r.min_lot_size_sqft, ' sq ft')}</td>
+              <td class="px-3 py-2 text-right tabular-nums hidden lg:table-cell" data-v={sortVal(r.setback_front_ft)}>{cell(r.setback_front_ft, ' ft')}</td>
+              <td class="px-3 py-2 text-right tabular-nums hidden lg:table-cell" data-v={sortVal(r.setback_rear_ft)}>{cell(r.setback_rear_ft, ' ft')}</td>
+              <td class="px-3 py-2 text-right tabular-nums hidden lg:table-cell" data-v={sortVal(r.setback_side_ft)}>{cell(r.setback_side_ft, ' ft')}</td>
+              <td class="px-3 py-2 text-right tabular-nums hidden sm:table-cell" data-v={String(r.uses)}>{r.uses}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="mt-10 font-semibold text-lg">How the data was compiled</h2>
+    <p class="mt-2 text-sm text-text-secondary leading-relaxed max-w-3xl">
+      Figures were extracted from each city's published zoning ordinance by an automated process and have not been checked line by line against the adopted code. Where an ordinance states a figure as a range or a condition, the cell is left blank. Each district page links to the city's official code where we could confirm the link. This dataset is for reference only and is not legal advice.
+    </p>
+    <h2 class="mt-8 font-semibold text-lg">Using this data</h2>
+    <p class="mt-2 text-sm text-text-secondary leading-relaxed max-w-3xl">
+      You are welcome to use and republish the figures. Please credit ZoningBase with a link to this page. To report an error, use the <a href="/contact/" class="text-brand-600 underline">contact form</a>.
+    </p>
+  </div>
+</Base>
+
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', function () {
+    var t = document.getElementById('dt'); if (!t) return;
+    var body = t.tBodies[0];
+    var f = document.getElementById('dt-filter');
+    if (f) f.addEventListener('input', function () {
+      var q = f.value.toLowerCase();
+      Array.prototype.forEach.call(body.rows, function (r) { r.style.display = !q || r.dataset.text.indexOf(q) > -1 ? '' : 'none'; });
+    });
+    var dir = {};
+    Array.prototype.forEach.call(t.tHead.rows[0].cells, function (th) {
+      th.addEventListener('click', function () {
+        var k = +th.dataset.k, isNum = th.hasAttribute('data-num'); dir[k] = !dir[k];
+        var rows = Array.prototype.slice.call(body.rows);
+        rows.sort(function (a, b) {
+          var x = a.cells[k].dataset.v, y = b.cells[k].dataset.v;
+          if (isNum) { if (x === '') return 1; if (y === '') return -1; return dir[k] ? x - y : y - x; }
+          return dir[k] ? x.localeCompare(y) : y.localeCompare(x);
+        });
+        rows.forEach(function (r) { body.appendChild(r); });
+      });
+    });
+  });
+</script>

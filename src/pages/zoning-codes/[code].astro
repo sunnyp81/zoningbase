@@ -1,0 +1,166 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ReportOrder from '../../components/ReportOrder.astro';
+import { getDB } from '../../lib/db';
+import { CODE_FAMILIES, FAMILY_LABEL, type CodeFamily } from '../../lib/code-families';
+import { getOfficialSource } from '../../lib/official-sources';
+
+const code = (Astro.params.code || '').toLowerCase();
+const valid = (CODE_FAMILIES as readonly string[]).includes(code);
+if (!valid) {
+  Astro.response.status = 404;
+}
+const family = code as CodeFamily;
+const CODE = code.toUpperCase();
+const db = getDB(Astro.locals);
+
+type Row = {
+  id: number; zone_code: string; zone_code_slug: string; zone_name: string; description: string | null;
+  max_height_ft: unknown; far: unknown; min_lot_size_sqft: unknown;
+  city_name: string; city_slug: string; county_slug: string; state_slug: string; abbreviation: string;
+  uses: number;
+};
+const rows = valid
+  ? (await db
+      .prepare(
+        `SELECT z.id, z.zone_code, z.zone_code_slug, z.zone_name, z.description, z.max_height_ft, z.far, z.min_lot_size_sqft,
+                ci.name AS city_name, ci.slug AS city_slug, co.slug AS county_slug, s.slug AS state_slug, s.abbreviation,
+                (SELECT COUNT(*) FROM zone_permitted_uses zpu WHERE zpu.zone_id = z.id) AS uses
+         FROM zones z
+         JOIN cities ci ON z.city_id = ci.id
+         JOIN counties co ON ci.county_id = co.id
+         JOIN states s ON co.state_id = s.id
+         WHERE lower(replace(z.zone_code, '-', '')) = ?
+         ORDER BY ci.name`
+      )
+      .bind(code)
+      .all<Row>()).results
+  : [];
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const cell = (v: unknown, fmt: (n: number) => string) => { const n = num(v); return n == null ? 'Not listed' : fmt(n); };
+const url = (r: Row) => `/${r.state_slug}/${r.county_slug}/${r.city_slug}/zoning/${r.zone_code_slug}/`;
+const n = rows.length;
+const examples = rows.slice(0, 4).map((r) => `${r.city_name}: ${r.zone_name}`);
+const heights = rows.map((r) => num(r.max_height_ft)).filter((x): x is number => x != null);
+const lots = rows.map((r) => num(r.min_lot_size_sqft)).filter((x): x is number => x != null);
+const range = (xs: number[], unit: string) =>
+  xs.length >= 2 ? `${Math.min(...xs).toLocaleString('en-US')} to ${Math.max(...xs).toLocaleString('en-US')} ${unit}` : null;
+const heightRange = range(heights, 'ft');
+const lotRange = range(lots, 'sq ft');
+
+const title = valid ? `${CODE} Zoning: What It Means in ${n} US Cities | ZoningBase` : 'Zone Code Not Found | ZoningBase';
+const description = valid
+  ? `${CODE} zoning compared across ${n} US cities: district names, height limits, minimum lot sizes and permitted uses, with links to each city's district page.`
+  : '';
+const cityNames = [...new Set(rows.map((r) => r.city_name))];
+const jsonLd = valid
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `${CODE} zoning compared across US cities`,
+      description,
+      isPartOf: { '@type': 'WebSite', name: 'ZoningBase', url: 'https://zoningbase.com/' },
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: n,
+        itemListElement: rows.map((r, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: `${r.city_name} ${r.zone_code} ${r.zone_name}`,
+          url: `https://zoningbase.com${url(r)}`,
+        })),
+      },
+    }
+  : null;
+---
+
+<Base title={title} description={description} ogType="article">
+  {jsonLd && (
+    <Fragment slot="head">
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    </Fragment>
+  )}
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {valid ? (
+      <>
+        <Breadcrumbs crumbs={[{ label: 'Home', href: '/' }, { label: 'Zoning codes', href: '/zoning-codes/' }, { label: CODE }]} />
+        <h1 class="mt-6 text-3xl sm:text-4xl font-bold">{CODE} zoning: what it means in {n} US cities</h1>
+        <p class="mt-4 leading-relaxed max-w-3xl" id="quick-answer">
+          {CODE} is a {FAMILY_LABEL[family]} zone code, but each city defines it in its own ordinance, so the same letters can allow different buildings.
+          In the {n} cities ZoningBase covers, {CODE} districts are: {examples.join('; ')}{n > 4 ? '; and more in the table below' : ''}.
+          {heightRange && <> Listed height limits run from {heightRange}.</>}
+          {lotRange && <> Listed minimum lot sizes run from {lotRange}.</>}
+        </p>
+        <p class="mt-3 text-sm text-text-secondary max-w-3xl">
+          Check the code in your own city before relying on any figure. Figures come from each city's zoning ordinance by automated extraction and are not legal advice.
+        </p>
+
+        <div class="mt-8 bg-surface rounded-xl border border-border overflow-hidden">
+          <div class="px-5 py-4 border-b border-border bg-surface-alt">
+            <h2 class="font-semibold text-lg">{CODE} districts compared by city</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border text-left text-xs uppercase tracking-wider text-text-muted">
+                  <th class="px-4 py-2">City</th>
+                  <th class="px-4 py-2 hidden sm:table-cell">District name</th>
+                  <th class="px-4 py-2 text-right">Max height</th>
+                  <th class="px-4 py-2 text-right">Min lot</th>
+                  <th class="px-4 py-2 text-right hidden sm:table-cell">FAR</th>
+                  <th class="px-4 py-2 text-right">Uses listed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr class={i % 2 === 0 ? '' : 'bg-surface-alt'}>
+                    <td class="px-4 py-2.5">
+                      <a href={url(r)} class="text-brand-700 hover:text-brand-600 font-medium">{r.city_name}, {r.abbreviation} {r.zone_code}</a>
+                      <span class="block sm:hidden text-xs text-text-secondary">{r.zone_name}</span>
+                    </td>
+                    <td class="px-4 py-2.5 hidden sm:table-cell">{r.zone_name}</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(r.max_height_ft, (x) => `${x} ft`)}</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(r.min_lot_size_sqft, (x) => `${x.toLocaleString('en-US')} sq ft`)}</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums hidden sm:table-cell">{cell(r.far, (x) => x.toString())}</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums">{r.uses}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h2 class="mt-10 font-semibold text-lg">What each city says about {CODE}</h2>
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          {rows.map((r) => {
+            const src = getOfficialSource(r.state_slug, r.county_slug, r.city_slug);
+            return (
+              <div class="bg-surface rounded-xl border border-border p-5">
+                <h3 class="font-semibold"><a href={url(r)} class="text-brand-700 hover:text-brand-600">{r.city_name} {r.zone_code}: {r.zone_name}</a></h3>
+                {r.description && <p class="mt-2 text-sm text-text-secondary leading-relaxed">{r.description}</p>}
+                {src?.map_url && (
+                  <p class="mt-2 text-xs"><a href={src.map_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 underline">{src.map_label}</a></p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div class="mt-10">
+          <ReportOrder redirectTo={`https://zoningbase.com/zoning-codes/${code}/?sent=1#order`} sent={Astro.url.searchParams.get('sent') === '1'} cities={cityNames} />
+        </div>
+
+        <p class="mt-8 text-sm text-text-secondary">
+          Other codes: {CODE_FAMILIES.filter((c) => c !== code).map((c, i) => <>{i > 0 && ' · '}<a href={`/zoning-codes/${c}/`} class="text-brand-600 hover:text-brand-700 underline">{c.toUpperCase()}</a></>)}
+        </p>
+      </>
+    ) : (
+      <div class="py-20 text-center">
+        <h1 class="text-2xl font-bold">Zone code not found</h1>
+        <a href="/zoning-codes/" class="mt-4 inline-block text-brand-600 hover:text-brand-700 font-medium">See all compared codes</a>
+      </div>
+    )}
+  </div>
+</Base>

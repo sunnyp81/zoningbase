@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getDB } from '../../lib/db';
+import { CODE_FAMILIES, FAMILY_LABEL } from '../../lib/code-families';
+
+const db = getDB(Astro.locals);
+const counts = await db
+  .prepare(
+    `SELECT lower(replace(zone_code, '-', '')) AS fam, COUNT(*) AS n FROM zones
+     WHERE lower(replace(zone_code, '-', '')) IN (${CODE_FAMILIES.map(() => '?').join(',')})
+     GROUP BY fam`
+  )
+  .bind(...CODE_FAMILIES)
+  .all<{ fam: string; n: number }>();
+const byFam = new Map(counts.results.map((r) => [r.fam, r.n]));
+---
+
+<Base
+  title="Common Zoning Codes Compared Across US Cities | ZoningBase"
+  description="What R1, R2, R3, R4, C1, C2 and M1 zoning mean in each US city ZoningBase covers, with height limits, lot sizes and permitted uses side by side."
+>
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <Breadcrumbs crumbs={[{ label: 'Home', href: '/' }, { label: 'Zoning codes' }]} />
+    <h1 class="mt-6 text-3xl sm:text-4xl font-bold">Common zoning codes compared across US cities</h1>
+    <p class="mt-4 leading-relaxed" id="quick-answer">
+      Codes such as R2 or C2 appear in many cities, but each city writes its own definition. These pages put every covered city's version side by side.
+    </p>
+    <ul class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {CODE_FAMILIES.map((c) => (
+        <li>
+          <a href={`/zoning-codes/${c}/`} class="block bg-surface rounded-xl border border-border hover:border-brand-400 p-5">
+            <span class="font-mono font-bold text-brand-700 text-lg">{c.toUpperCase()}</span>
+            <span class="block mt-1 text-sm text-text-secondary">{FAMILY_LABEL[c]} code in {byFam.get(c) ?? 0} cities</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
