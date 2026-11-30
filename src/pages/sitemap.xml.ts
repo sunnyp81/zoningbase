@@ -35,37 +35,36 @@ export const GET: APIRoute = async ({ locals }) => {
   ]);
 
   const base = 'https://zoningbase.com';
-  const today = new Date().toISOString().split('T')[0];
 
   const urls: string[] = [
-    `<url><loc>${base}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
-    `<url><loc>${base}/about/</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>`,
-    `<url><loc>${base}/privacy/</loc><lastmod>${today}</lastmod><changefreq>yearly</changefreq><priority>0.1</priority></url>`,
-    `<url><loc>${base}/terms/</loc><lastmod>${today}</lastmod><changefreq>yearly</changefreq><priority>0.1</priority></url>`,
-    `<url><loc>${base}/contact/</loc><lastmod>${today}</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
+    `<url><loc>${base}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
+    `<url><loc>${base}/about/</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`,
+    `<url><loc>${base}/privacy/</loc><changefreq>yearly</changefreq><priority>0.1</priority></url>`,
+    `<url><loc>${base}/terms/</loc><changefreq>yearly</changefreq><priority>0.1</priority></url>`,
+    `<url><loc>${base}/contact/</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
   ];
 
   for (const { slug } of states.results) {
     urls.push(
-      `<url><loc>${base}/${slug}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`
+      `<url><loc>${base}/${slug}/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
     );
   }
 
   for (const { state_slug, county_slug } of counties.results) {
     urls.push(
-      `<url><loc>${base}/${state_slug}/${county_slug}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>`
+      `<url><loc>${base}/${state_slug}/${county_slug}/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>`
     );
   }
 
   for (const { state_slug, county_slug, city_slug } of cities.results) {
     urls.push(
-      `<url><loc>${base}/${state_slug}/${county_slug}/${city_slug}/</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`
+      `<url><loc>${base}/${state_slug}/${county_slug}/${city_slug}/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>`
     );
   }
 
   for (const { state_slug, county_slug, city_slug, zone_code_slug } of zones.results) {
     urls.push(
-      `<url><loc>${base}/${state_slug}/${county_slug}/${city_slug}/zoning/${zone_code_slug}/</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>`
+      `<url><loc>${base}/${state_slug}/${county_slug}/${city_slug}/zoning/${zone_code_slug}/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>`
     );
   }
 
