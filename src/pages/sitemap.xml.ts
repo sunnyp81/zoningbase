@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getDB } from '../lib/db';
+import { CODE_FAMILIES } from '../lib/code-families';
 
 export const GET: APIRoute = async ({ locals }) => {
   const db = getDB(locals);
@@ -42,6 +43,10 @@ export const GET: APIRoute = async ({ locals }) => {
     `<url><loc>${base}/privacy/</loc><changefreq>yearly</changefreq><priority>0.1</priority></url>`,
     `<url><loc>${base}/terms/</loc><changefreq>yearly</changefreq><priority>0.1</priority></url>`,
     `<url><loc>${base}/contact/</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
+    `<url><loc>${base}/zoning-report/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>`,
+    `<url><loc>${base}/data/zoning-standards/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>`,
+    `<url><loc>${base}/zoning-codes/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>`,
+    ...CODE_FAMILIES.map((c) => `<url><loc>${base}/zoning-codes/${c}/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>`),
   ];
 
   for (const { slug } of states.results) {

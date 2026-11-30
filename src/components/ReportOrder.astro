@@ -1,0 +1,67 @@
+---
+import { REPORT_PRICE } from '../lib/report';
+
+interface Props {
+  cityName?: string;
+  zoneCode?: string;
+  redirectTo: string;
+  sent?: boolean;
+  cities?: string[];
+}
+
+const { cityName, zoneCode, redirectTo, sent = false, cities = [] } = Astro.props;
+const field = 'px-4 py-3 rounded-lg bg-white/10 backdrop-blur border border-white/20 text-white placeholder-brand-300 text-sm focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-300';
+const subject = `Zoning report order (${REPORT_PRICE})${cityName ? `: ${cityName}${zoneCode ? ' ' + zoneCode : ''}` : ''}`;
+---
+
+<div class="relative overflow-hidden rounded-xl" id="order">
+  <div class="absolute inset-0 bg-gradient-to-br from-brand-950 to-brand-800"></div>
+  <div class="relative p-8 sm:p-10">
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
+      <div class="lg:max-w-xl">
+        {sent && (
+          <p class="mb-4 rounded-lg bg-white/15 border border-white/30 px-4 py-3 text-white text-sm" role="status" id="sent-confirmation">
+            Order received. We will email you a secure payment link within 1 business day.
+          </p>
+        )}
+        <h2 class="text-2xl font-bold text-white">Zoning report for your {cityName ? `${cityName} ` : ''}parcel: {REPORT_PRICE}</h2>
+        <p class="mt-2 text-brand-200 leading-relaxed">
+          We check your parcel on {cityName ? `${cityName}'s` : 'the city\'s'} official zoning map and send a PDF with its zoning district, the development standards with code section references, and the uses allowed for your plan. Delivered by email within 2 business days of payment. Full refund if the parcel's zoning cannot be confirmed from official sources.
+        </p>
+        <p class="mt-3 text-sm text-brand-300">
+          After you order, we email a secure payment link. Reference only, not legal advice. <a href="/zoning-report/" class="underline hover:text-white">What the report includes</a>
+        </p>
+      </div>
+      <form
+        class="grid grid-cols-1 gap-3 w-full lg:w-80 shrink-0"
+        id="report-order-form"
+        action="https://emailit-worker.sunnypat81.workers.dev/"
+        method="post"
+        data-ga-form="report_order"
+      >
+        <input type="hidden" name="_site" value="zoningbase.com" />
+        <input type="hidden" name="accessKey" value="sf_9e906eb6c00416b9d3354749" />
+        <input type="hidden" name="subject" value={subject} />
+        <input type="hidden" name="redirectTo" value={redirectTo} />
+        <input type="hidden" name="price" value={REPORT_PRICE} />
+        {zoneCode && <input type="hidden" name="zone_page" value={zoneCode} />}
+        <input type="text" name="honeypot" style="display:none" />
+        <input type="text" name="name" placeholder="Your name" required class={field} />
+        <input type="email" name="email" placeholder="Email address" required class={field} />
+        <input type="text" name="parcel" placeholder="Parcel address" required class={field} />
+        {cityName ? (
+          <input type="hidden" name="city" value={cityName} />
+        ) : (
+          <select name="city" required class={`${field} bg-brand-900`}>
+            <option value="">City</option>
+            {cities.map((c) => <option value={c}>{c}</option>)}
+          </select>
+        )}
+        <textarea name="plan" rows="2" placeholder="What do you plan to build? (optional)" class={field}></textarea>
+        <button type="submit" class="px-6 py-3 bg-white text-brand-900 font-semibold rounded-lg hover:bg-brand-50 transition-colors text-sm">
+          Order report ({REPORT_PRICE})
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

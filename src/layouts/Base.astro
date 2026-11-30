@@ -74,6 +74,9 @@ const canonicalURL = canonical || new URL(Astro.url.pathname, Astro.site).href;
             form_id: form.id || form.getAttribute('data-ga-form') || 'unknown',
             page_path: window.location.pathname,
           });
+          if (form.getAttribute('data-ga-form') === 'report_order') {
+            gtag('event', 'report_order_request', { value: 29, currency: 'USD', page_path: window.location.pathname });
+          }
         }
       }, true);
     </script>
