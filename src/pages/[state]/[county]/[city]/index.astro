@@ -2,6 +2,7 @@
 import Base from '../../../../layouts/Base.astro';
 import Breadcrumbs from '../../../../components/Breadcrumbs.astro';
 import { getDB } from '../../../../lib/db';
+import { getOfficialSource, SOURCES_CHECKED } from '../../../../lib/official-sources';
 
 const { state: stateSlug, county: countySlug, city: citySlug } = Astro.params;
 const db = getDB(Astro.locals);
@@ -63,6 +64,32 @@ if (zones?.results.length) {
   }
 }
 
+const official = city ? getOfficialSource(city.state_slug, city.county_slug, city.slug) : null;
+const zoneUrl = (slug: string) => city ? `/${city.state_slug}/${city.county_slug}/${city.slug}/zoning/${slug}/` : '';
+const cityJsonLd = city ? {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${city.name}, ${city.abbreviation} zoning districts`,
+  about: {
+    '@type': 'Place',
+    name: city.name,
+    containedInPlace: { '@type': 'State', name: city.state_name },
+  },
+  isPartOf: { '@type': 'WebSite', name: 'ZoningBase', url: 'https://zoningbase.com/' },
+  ...(official?.code_url ? { isBasedOn: official.code_url } : {}),
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: zones?.results.length ?? 0,
+    itemListElement: (zones?.results ?? []).map((z, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: `${z.zone_code} ${z.zone_name}`,
+      url: `https://zoningbase.com${zoneUrl(z.zone_code_slug)}`,
+    })),
+  },
+} : null;
+const cell = (v: unknown, fmt: (n: number) => string) => (typeof v === 'number' && Number.isFinite(v) ? fmt(v) : 'Not listed');
+
 const title = city
   ? `${city.name}, ${city.abbreviation} Zoning Codes | ZoningBase`
   : 'City Not Found | ZoningBase';
@@ -72,6 +99,11 @@ const description = city
 ---
 
 <Base title={title} description={description}>
+  {cityJsonLd && (
+    <Fragment slot="head">
+      <script type="application/ld+json" set:html={JSON.stringify(cityJsonLd)} />
+    </Fragment>
+  )}
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     {city ? (
       <>
@@ -83,14 +115,61 @@ const description = city
         ]} />
 
         <div class="mt-6">
-          <h1 class="text-3xl sm:text-4xl font-bold">{city.name}, {city.abbreviation}</h1>
+          <h1 class="text-3xl sm:text-4xl font-bold">{city.name}, {city.abbreviation} zoning districts</h1>
           <p class="mt-2 text-text-secondary">
             {zones!.results.length} zoning {zones!.results.length === 1 ? 'district' : 'districts'}
             {city.population && <> &middot; Population {city.population.toLocaleString()}</>}
           </p>
+          <p class="mt-4 leading-relaxed max-w-3xl" id="quick-answer">
+            ZoningBase lists {zones!.results.length} of {city.name}'s zoning {zones!.results.length === 1 ? 'district' : 'districts'} with height, floor area ratio, lot size and permitted uses from the city's zoning ordinance. The list may not cover every district. Use the city's official zoning map to find the zone for a specific address.
+          </p>
+          {official && (
+            <p class="mt-3 text-sm text-text-secondary max-w-3xl">
+              Official {official.code_url && official.map_url ? 'sources' : 'source'}:{' '}
+              {official.code_url && <a href={official.code_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.code_label}</a>}
+              {official.code_url && official.map_url && <> &middot; </>}
+              {official.map_url && <a href={official.map_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.map_label}</a>}
+              <span class="text-text-muted"> (links checked {SOURCES_CHECKED})</span>
+            </p>
+          )}
         </div>
 
-        <div class="mt-8 space-y-4">
+        {zones!.results.length > 0 && (
+          <div class="mt-8 bg-surface rounded-xl border border-border overflow-hidden">
+            <div class="px-5 py-4 border-b border-border bg-surface-alt">
+              <h2 class="font-semibold text-lg">Compare {city.name} zoning districts</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border text-left text-xs uppercase tracking-wider text-text-muted">
+                    <th class="px-4 py-2">District</th>
+                    <th class="px-4 py-2 hidden sm:table-cell">Name</th>
+                    <th class="px-4 py-2 text-right">Max height</th>
+                    <th class="px-4 py-2 text-right">FAR</th>
+                    <th class="px-4 py-2 text-right">Min lot</th>
+                    <th class="px-4 py-2 text-right">Uses listed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {zones!.results.map((zone, i) => (
+                    <tr class={i % 2 === 0 ? '' : 'bg-surface-alt'}>
+                      <td class="px-4 py-2.5 font-mono font-semibold whitespace-nowrap"><a href={zoneUrl(zone.zone_code_slug)} class="text-brand-700 hover:text-brand-600">{zone.zone_code}</a><span class="block sm:hidden font-sans font-normal text-xs text-text-secondary whitespace-normal">{zone.zone_name}</span></td>
+                      <td class="px-4 py-2.5 min-w-[12rem] hidden sm:table-cell">{zone.zone_name}</td>
+                      <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(zone.max_height_ft, (n) => `${n} ft`)}</td>
+                      <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(zone.far, (n) => n.toString())}</td>
+                      <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(zone.min_lot_size_sqft, (n) => `${n.toLocaleString('en-US')} sq ft`)}</td>
+                      <td class="px-4 py-2.5 text-right tabular-nums">{useCountMap.get(zone.id) ?? 0}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        <h2 class="mt-10 font-semibold text-lg">District details</h2>
+        <div class="mt-4 space-y-4">
           {zones!.results.map((zone) => (
             <a
               href={`/${city.state_slug}/${city.county_slug}/${city.slug}/zoning/${zone.zone_code_slug}/`}
@@ -100,7 +179,7 @@ const description = city
                 <span class="inline-flex items-center px-3 py-1 rounded-md bg-brand-100 text-brand-800 font-mono font-semibold text-sm w-fit">
                   {zone.zone_code}
                 </span>
-                <h2 class="font-semibold text-lg">{zone.zone_name}</h2>
+                <h3 class="font-semibold text-lg">{zone.zone_name}</h3>
               </div>
               {zone.description && (
                 <p class="mt-2 text-sm text-text-secondary line-clamp-2">{zone.description}</p>

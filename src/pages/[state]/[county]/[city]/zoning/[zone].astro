@@ -2,6 +2,8 @@
 import Base from '../../../../../layouts/Base.astro';
 import Breadcrumbs from '../../../../../components/Breadcrumbs.astro';
 import { getDB } from '../../../../../lib/db';
+import { getOfficialSource, SOURCES_CHECKED } from '../../../../../lib/official-sources';
+import { META_ALLOWLIST } from '../../../../../data/meta-allowlist';
 
 const { state: stateSlug, county: countySlug, city: citySlug, zone: zoneSlug } = Astro.params;
 const db = getDB(Astro.locals);
@@ -97,6 +99,7 @@ const siblings = zone
   : null;
 
 const hasMap = zone?.latitude != null && zone?.longitude != null;
+const sent = Astro.url.searchParams.get('sent') === '1';
 
 const title = zone
   ? `${zone.city_name} ${zone.zone_code} Zoning Code & Permitted Uses | ZoningBase`
@@ -110,9 +113,33 @@ if (zone) {
   const nUses = permittedUses?.results.length ?? 0;
   if (nUses > 0) descParts.push(`${nUses} permitted uses`);
 }
-const metaDescription = zone
-  ? `${zone.zone_name} (${zone.zone_code}) in ${zone.city_name}, ${zone.state_name}. Height limit ${zone.max_height_ft ?? 'N/A'} ft, FAR ${zone.far ?? 'N/A'}, ${permittedUses?.results.length ?? 0} permitted uses.`
-  : '';
+// Opening answer and allowlisted meta use numeric facts only, so no "N/A" reaches them.
+const nUses = permittedUses?.results.length ?? 0;
+const metaFacts: string[] = [];
+const answerFacts: string[] = [];
+if (zone) {
+  const h = num(zone.max_height_ft);
+  const f = num(zone.far);
+  const lot = num(zone.min_lot_size_sqft);
+  const front = num(zone.setback_front_ft);
+  if (h != null) { metaFacts.push(`max height ${h} ft`); answerFacts.push(`a maximum building height of ${h} ft`); }
+  if (lot != null) { metaFacts.push(`min lot ${lot.toLocaleString('en-US')} sq ft`); answerFacts.push(`a minimum lot size of ${lot.toLocaleString('en-US')} sq ft`); }
+  if (f != null) { metaFacts.push(`FAR ${f}`); answerFacts.push(`a floor area ratio of ${f}`); }
+  if (front != null) { metaFacts.push(`front setback ${front} ft`); answerFacts.push(`a front setback of ${front} ft`); }
+  if (nUses > 0) metaFacts.push(`${nUses} permitted uses`);
+}
+const official = zone ? getOfficialSource(zone.state_slug, zone.county_slug, zone.city_slug) : null;
+const pagePath = zone ? `/${zone.state_slug}/${zone.county_slug}/${zone.city_slug}/zoning/${zone.zone_code_slug}/` : '';
+const metaDescription = !zone
+  ? ''
+  : META_ALLOWLIST.has(pagePath)
+    ? `${zone.city_name} ${zone.zone_code} zoning (${zone.zone_name}), ${zone.state_name}: ${metaFacts.length ? metaFacts.join(', ') : 'development standards and permitted uses'}${official?.code_url ? ', with a link to the official code' : ''}.`
+    : `${zone.zone_name} (${zone.zone_code}) in ${zone.city_name}, ${zone.state_name}. Height limit ${zone.max_height_ft ?? 'N/A'} ft, FAR ${zone.far ?? 'N/A'}, ${permittedUses?.results.length ?? 0} permitted uses.`;
+const useMix = [...usesByCategory.entries()]
+  .sort((a, b) => b[1].length - a[1].length)
+  .map(([cat, list]) => `${list.length} ${cat.toLowerCase()}`);
+const listFmt = (items: string[]) =>
+  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 const description = zone
   ? `${zone.zone_name} (${zone.zone_code}) in ${zone.city_name}, ${zone.state_name}.${descParts.length ? ' ' + descParts.join(', ') + '.' : ' Development standards and permitted uses.'}`
   : '';
@@ -132,6 +159,7 @@ const jsonLd = zone ? {
     } : {}),
   },
   isPartOf: { '@type': 'WebSite', name: 'ZoningBase', url: 'https://zoningbase.com/' },
+  ...(official?.code_url ? { isBasedOn: official.code_url } : {}),
 } : null;
 
 const categories = [...usesByCategory.keys()];
@@ -174,10 +202,15 @@ const categories = [...usesByCategory.keys()];
               </span>
             </div>
             <div>
-              <h1 class="text-2xl sm:text-3xl font-bold leading-tight">{zone.zone_name}</h1>
+              <h1 class="text-2xl sm:text-3xl font-bold leading-tight">{zone.city_name} {zone.zone_code} zoning: {zone.zone_name}</h1>
               <p class="mt-1 text-text-secondary text-lg">{zone.city_name}, {zone.county_name}, {zone.state_name}</p>
+              <p class="mt-3 leading-relaxed max-w-3xl" id="quick-answer">
+                {zone.zone_code} ({zone.zone_name}) is a zoning district in {zone.city_name}, {zone.abbreviation}.
+                {answerFacts.length > 0 && <> Listed limits are {listFmt(answerFacts)}.</>}
+                {nUses > 0 && <> {nUses} permitted {nUses === 1 ? 'use is' : 'uses are'} listed below{useMix.length > 1 ? <>: {listFmt(useMix)}</> : ''}.</>}
+              </p>
               {zone.description && (
-                <p class="mt-3 text-text-secondary leading-relaxed max-w-3xl">{zone.description}</p>
+                <p class="mt-2 text-text-secondary leading-relaxed max-w-3xl">{zone.description}</p>
               )}
             </div>
           </div>
@@ -195,7 +228,16 @@ const categories = [...usesByCategory.keys()];
           </div>
         )}
 
-        <p class="mt-4 text-xs text-text-muted max-w-3xl">
+        {official && (
+          <p class="mt-4 text-sm text-text-secondary max-w-3xl">
+            Official {official.code_url && official.map_url ? 'sources' : 'source'}:{' '}
+            {official.code_url && <a href={official.code_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.code_label}</a>}
+            {official.code_url && official.map_url && <> &middot; </>}
+            {official.map_url && <a href={official.map_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.map_label}</a>}
+            <span class="text-text-muted"> (links checked {SOURCES_CHECKED})</span>
+          </p>
+        )}
+        <p class="mt-2 text-xs text-text-muted max-w-3xl">
           Figures on this page are compiled from {zone.city_name}'s public zoning ordinance by an automated extraction process and have not been checked line by line against the adopted code. This page is for reference only and is not legal advice. Confirm any figure with the {zone.city_name} planning department before relying on it.
         </p>
 
@@ -356,6 +398,11 @@ const categories = [...usesByCategory.keys()];
           <div class="relative p-8 sm:p-10">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
               <div class="lg:max-w-xl">
+                {sent && (
+                  <p class="mb-4 rounded-lg bg-white/15 border border-white/30 px-4 py-3 text-white text-sm" role="status" id="sent-confirmation">
+                    Thank you, your message has been sent.
+                  </p>
+                )}
                 <h2 class="text-2xl font-bold text-white">Need a Zoning Variance in {zone.city_name}?</h2>
                 <p class="mt-2 text-brand-200 leading-relaxed">
                   Navigating {zone.zone_code} requirements? Connect with a local land use attorney who understands {zone.city_name}'s zoning code to discuss your parcel and development plans.
