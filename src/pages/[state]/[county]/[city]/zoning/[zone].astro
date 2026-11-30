@@ -206,7 +206,7 @@ const categories = [...usesByCategory.keys()];
               <p class="mt-1 text-text-secondary text-lg">{zone.city_name}, {zone.county_name}, {zone.state_name}</p>
               <p class="mt-3 leading-relaxed max-w-3xl" id="quick-answer">
                 {zone.zone_code} ({zone.zone_name}) is a zoning district in {zone.city_name}, {zone.abbreviation}.
-                {answerFacts.length > 0 && <> Listed limits are {listFmt(answerFacts)}.</>}
+                {answerFacts.length > 0 && <> {answerFacts.length === 1 ? 'The listed limit is' : 'Listed limits are'} {listFmt(answerFacts)}.</>}
                 {nUses > 0 && <> {nUses} permitted {nUses === 1 ? 'use is' : 'uses are'} listed below{useMix.length > 1 ? <>: {listFmt(useMix)}</> : ''}.</>}
               </p>
               {zone.description && (
