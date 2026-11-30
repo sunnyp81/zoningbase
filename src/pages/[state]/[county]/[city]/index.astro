@@ -115,13 +115,13 @@ const description = city
         ]} />
 
         <div class="mt-6">
-          <h1 class="text-3xl sm:text-4xl font-bold">{city.name}, {city.abbreviation}</h1>
+          <h1 class="text-3xl sm:text-4xl font-bold">{city.name}, {city.abbreviation} zoning districts</h1>
           <p class="mt-2 text-text-secondary">
             {zones!.results.length} zoning {zones!.results.length === 1 ? 'district' : 'districts'}
             {city.population && <> &middot; Population {city.population.toLocaleString()}</>}
           </p>
           <p class="mt-4 leading-relaxed max-w-3xl" id="quick-answer">
-            ZoningBase lists {zones!.results.length} of {city.name}'s zoning {zones!.results.length === 1 ? 'district' : 'districts'}, with height, floor area ratio, lot size and permitted uses compiled from the city's zoning ordinance. It may not cover every district. To find the zone for a specific address, use the city's official zoning map.
+            ZoningBase lists {zones!.results.length} of {city.name}'s zoning {zones!.results.length === 1 ? 'district' : 'districts'} with height, floor area ratio, lot size and permitted uses from the city's zoning ordinance. The list may not cover every district. Use the city's official zoning map to find the zone for a specific address.
           </p>
           {official && (
             <p class="mt-3 text-sm text-text-secondary max-w-3xl">
