@@ -88,7 +88,7 @@ const jsonLd = valid
         <Breadcrumbs crumbs={[{ label: 'Home', href: '/' }, { label: 'Zoning codes', href: '/zoning-codes/' }, { label: CODE }]} />
         <h1 class="mt-6 text-3xl sm:text-4xl font-bold">{CODE} zoning: what it means in {n} US cities</h1>
         <p class="mt-4 leading-relaxed max-w-3xl" id="quick-answer">
-          {CODE} is a {FAMILY_LABEL[family]} zone code, but each city defines it in its own ordinance, so the same letters can allow different buildings.
+          {CODE} is a {FAMILY_LABEL[family]} zone code. Each city defines {CODE} in its own ordinance, and the same letters can allow different buildings.
           In the {n} cities ZoningBase covers, {CODE} districts are: {examples.join('; ')}{n > 4 ? '; and more in the table below' : ''}.
           {heightRange && <> Listed height limits run from {heightRange}.</>}
           {lotRange && <> Listed minimum lot sizes run from {lotRange}.</>}
