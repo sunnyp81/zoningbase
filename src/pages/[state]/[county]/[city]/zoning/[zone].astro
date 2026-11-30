@@ -403,9 +403,9 @@ const categories = [...usesByCategory.keys()];
                     Thank you, your message has been sent.
                   </p>
                 )}
-                <h2 class="text-2xl font-bold text-white">Need a Zoning Variance in {zone.city_name}?</h2>
+                <h2 class="text-2xl font-bold text-white">Get a zoning summary for your {zone.city_name} parcel</h2>
                 <p class="mt-2 text-brand-200 leading-relaxed">
-                  Navigating {zone.zone_code} requirements? Connect with a local land use attorney who understands {zone.city_name}'s zoning code to discuss your parcel and development plans.
+                  Send the parcel address and what you plan to build. We reply by email with the parcel's zoning district and the standards listed for it, linked to {zone.city_name}'s official code. Reference only, not legal advice.
                 </p>
               </div>
               <form
@@ -417,7 +417,7 @@ const categories = [...usesByCategory.keys()];
               >
                 <input type="hidden" name="_site" value="zoningbase.com" />
                 <input type="hidden" name="accessKey" value="sf_9e906eb6c00416b9d3354749" />
-                <input type="hidden" name="subject" value={`Zoning lead: ${zone.city_name} ${zone.zone_code}`} />
+                <input type="hidden" name="subject" value={`Zoning summary request: ${zone.city_name} ${zone.zone_code}`} />
                 <input type="hidden" name="redirectTo" value={`https://zoningbase.com/${zone.state_slug}/${zone.county_slug}/${zone.city_slug}/zoning/${zone.zone_code_slug}/?sent=1`} />
                 <input type="text" name="honeypot" style="display:none" />
                 <input
@@ -437,14 +437,21 @@ const categories = [...usesByCategory.keys()];
                 <input
                   type="text"
                   name="parcel"
-                  placeholder="Parcel Address (optional)"
+                  placeholder="Parcel address"
+                  required
                   class="px-4 py-3 rounded-lg bg-white/10 backdrop-blur border border-white/20 text-white placeholder-brand-300 text-sm focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-300"
                 />
+                <textarea
+                  name="plan"
+                  rows="2"
+                  placeholder="What do you plan to build? (optional)"
+                  class="px-4 py-3 rounded-lg bg-white/10 backdrop-blur border border-white/20 text-white placeholder-brand-300 text-sm focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-300"
+                ></textarea>
                 <button
                   type="submit"
                   class="px-6 py-3 bg-white text-brand-900 font-semibold rounded-lg hover:bg-brand-50 transition-colors text-sm"
                 >
-                  Get Connected
+                  Request summary
                 </button>
               </form>
             </div>
