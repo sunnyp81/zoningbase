@@ -1,1 +1,182 @@
-[]
+[
+ {
+  "state": "california",
+  "county": "los-angeles-county",
+  "city": "los-angeles",
+  "name": "Los Angeles",
+  "code_label": "Los Angeles Municipal Code, Chapter 1 (Planning and Zoning Code)",
+  "code_url": "https://codelibrary.amlegal.com/codes/los_angeles/latest/lapz/0-0-0-57924",
+  "map_label": "",
+  "map_url": ""
+ },
+ {
+  "state": "california",
+  "county": "sacramento-county",
+  "city": "sacramento",
+  "name": "Sacramento",
+  "code_label": "Sacramento City Code, Title 17 (Planning and Development Code)",
+  "code_url": "https://codelibrary.amlegal.com/codes/sacramentoca/latest/sacramento_ca/0-0-0-33096",
+  "map_label": "City of Sacramento Zoning page (zoning lookup via Land Information Lookup App)",
+  "map_url": "https://www.cityofsacramento.gov/community-development/planning/zoning"
+ },
+ {
+  "state": "california",
+  "county": "san-diego-county",
+  "city": "san-diego",
+  "name": "San Diego",
+  "code_label": "San Diego Municipal Code, Chapter 13: Zones (Land Development Code)",
+  "code_url": "https://www.sandiego.gov/city-clerk/officialdocs/municipal-code/chapter-13",
+  "map_label": "Official Zoning Map Divisions (Development Services)",
+  "map_url": "https://www.sandiego.gov/development-services/zoning/zoninginfo/zoninginfo130104"
+ },
+ {
+  "state": "california",
+  "county": "san-francisco-county",
+  "city": "san-francisco",
+  "name": "San Francisco",
+  "code_label": "San Francisco Planning Code, Article 2: Use Districts",
+  "code_url": "https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_planning/0-0-0-19790",
+  "map_label": "SF Property Information Map (Planning Dept)",
+  "map_url": "https://sfplanninggis.org/PIM/"
+ },
+ {
+  "state": "california",
+  "county": "santa-clara-county",
+  "city": "san-jose",
+  "name": "San Jose",
+  "code_label": "",
+  "code_url": "",
+  "map_label": "San Jose Zoning Districts (open data, city GIS)",
+  "map_url": "https://data.sanjoseca.gov/dataset/zoning-districts"
+ },
+ {
+  "state": "florida",
+  "county": "miami-dade-county",
+  "city": "miami",
+  "name": "Miami",
+  "code_label": "Miami 21 Code (City of Miami Zoning Code)",
+  "code_url": "https://www.miami.gov/Planning-Zoning-Land-Use/View-City-of-Miami-Zoning-Code-Miami-21",
+  "map_label": "",
+  "map_url": ""
+ },
+ {
+  "state": "florida",
+  "county": "hillsborough-county",
+  "city": "tampa",
+  "name": "Tampa",
+  "code_label": "",
+  "code_url": "",
+  "map_label": "Tampa Zoning Maps (Development Coordination)",
+  "map_url": "https://www.tampa.gov/development-coordination/zoning/maps"
+ },
+ {
+  "state": "illinois",
+  "county": "kane-county",
+  "city": "aurora",
+  "name": "Aurora",
+  "code_label": "Aurora Code of Ordinances, Chapter 49 (Zoning Ordinance)",
+  "code_url": "https://aurora-il.municipalcodeonline.com/book?type=ordinances#name=CHAPTER_49_ZONING",
+  "map_label": "Aurora Property Zoning Search (city GIS)",
+  "map_url": "https://gis.aurora.il.us/portal/apps/View/index.html?appid=8114f83324b04166837180287bef44be"
+ },
+ {
+  "state": "illinois",
+  "county": "cook-county",
+  "city": "chicago",
+  "name": "Chicago",
+  "code_label": "Municipal Code of Chicago, Title 17 (Chicago Zoning Ordinance)",
+  "code_url": "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2680973",
+  "map_label": "Chicago Zoning Map (city web app)",
+  "map_url": "https://gisapps.chicago.gov/ZoningMapWeb/"
+ },
+ {
+  "state": "new-york",
+  "county": "new-york-county",
+  "city": "new-york-city",
+  "name": "New York City",
+  "code_label": "New York City Zoning Resolution (NYC Planning)",
+  "code_url": "https://zoningresolution.planning.nyc.gov/",
+  "map_label": "ZoLa (Zoning and Land Use Map)",
+  "map_url": "https://zola.planning.nyc.gov/"
+ },
+ {
+  "state": "new-york",
+  "county": "onondaga-county",
+  "city": "syracuse",
+  "name": "Syracuse",
+  "code_label": "",
+  "code_url": "",
+  "map_label": "Syracuse Official Zoning Map (2023)",
+  "map_url": "https://www.syr.gov/Departments/Zoning-Administration/2023-Zoning-Map"
+ },
+ {
+  "state": "texas",
+  "county": "tarrant-county",
+  "city": "arlington",
+  "name": "Arlington",
+  "code_label": "City of Arlington Unified Development Code (UDC)",
+  "code_url": "https://www.arlingtontx.gov/Business/Development-Resources/Land-Development/Zoning-Unified-Development-Code/Unified-Development-Code",
+  "map_label": "",
+  "map_url": ""
+ },
+ {
+  "state": "texas",
+  "county": "nueces-county",
+  "city": "corpus-christi",
+  "name": "Corpus Christi",
+  "code_label": "Corpus Christi Unified Development Code (UDC)",
+  "code_url": "https://www.corpuschristitx.gov/department-directory/development-services/unified-development-code-udc/",
+  "map_label": "",
+  "map_url": ""
+ },
+ {
+  "state": "texas",
+  "county": "dallas-county",
+  "city": "dallas",
+  "name": "Dallas",
+  "code_label": "Dallas City Code, Chapter 51A (Dallas Development Code)",
+  "code_url": "https://codelibrary.amlegal.com/codes/dallas/latest/dallas_tx/0-0-0-73675",
+  "map_label": "Dallas Planning and Development Zoning Resources (Map Hub)",
+  "map_url": "https://dallascityhall.com/departments/pnv/Pages/Zoning-Resources.aspx"
+ },
+ {
+  "state": "texas",
+  "county": "tarrant-county",
+  "city": "fort-worth",
+  "name": "Fort Worth",
+  "code_label": "Fort Worth City Code, Appendix A Zoning Ordinance, Chapter 4 (District Regulations)",
+  "code_url": "https://codelibrary.amlegal.com/codes/ftworth/latest/ftworth_tx/0-0-0-33287",
+  "map_label": "",
+  "map_url": ""
+ },
+ {
+  "state": "texas",
+  "county": "webb-county",
+  "city": "laredo",
+  "name": "Laredo",
+  "code_label": "Laredo Land Development Code (zoning, Section 24.63 permitted uses)",
+  "code_url": "https://www.cityoflaredo.com/departments/planning-and-zoning/code-ordinances",
+  "map_label": "City of Laredo Zoning page",
+  "map_url": "https://www.cityoflaredo.com/departments/planning-and-zoning/zoning"
+ },
+ {
+  "state": "texas",
+  "county": "collin-county",
+  "city": "plano",
+  "name": "Plano",
+  "code_label": "",
+  "code_url": "",
+  "map_label": "Plano Zoning and Recent Development Activity map",
+  "map_url": "https://share.plano.gov/zoningmap"
+ },
+ {
+  "state": "texas",
+  "county": "bexar-county",
+  "city": "san-antonio",
+  "name": "San Antonio",
+  "code_label": "",
+  "code_url": "",
+  "map_label": "San Antonio Development Services Maps (One Stop Zoning Map)",
+  "map_url": "https://www.sa.gov/Directory/Departments/DSD/Resources/Maps"
+ }
+]

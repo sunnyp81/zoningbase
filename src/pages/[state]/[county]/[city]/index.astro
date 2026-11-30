@@ -76,7 +76,7 @@ const cityJsonLd = city ? {
     containedInPlace: { '@type': 'State', name: city.state_name },
   },
   isPartOf: { '@type': 'WebSite', name: 'ZoningBase', url: 'https://zoningbase.com/' },
-  ...(official ? { isBasedOn: official.code_url } : {}),
+  ...(official?.code_url ? { isBasedOn: official.code_url } : {}),
   mainEntity: {
     '@type': 'ItemList',
     numberOfItems: zones?.results.length ?? 0,
@@ -125,8 +125,10 @@ const description = city
           </p>
           {official && (
             <p class="mt-3 text-sm text-text-secondary max-w-3xl">
-              Official source: <a href={official.code_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.code_label}</a>
-              {official.map_url && <> &middot; <a href={official.map_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.map_label}</a></>}
+              Official {official.code_url && official.map_url ? 'sources' : 'source'}:{' '}
+              {official.code_url && <a href={official.code_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.code_label}</a>}
+              {official.code_url && official.map_url && <> &middot; </>}
+              {official.map_url && <a href={official.map_url} target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 underline">{official.map_label}</a>}
               <span class="text-text-muted"> (links checked {SOURCES_CHECKED})</span>
             </p>
           )}
@@ -142,7 +144,7 @@ const description = city
                 <thead>
                   <tr class="border-b border-border text-left text-xs uppercase tracking-wider text-text-muted">
                     <th class="px-4 py-2">District</th>
-                    <th class="px-4 py-2">Name</th>
+                    <th class="px-4 py-2 hidden sm:table-cell">Name</th>
                     <th class="px-4 py-2 text-right">Max height</th>
                     <th class="px-4 py-2 text-right">FAR</th>
                     <th class="px-4 py-2 text-right">Min lot</th>
@@ -152,8 +154,8 @@ const description = city
                 <tbody>
                   {zones!.results.map((zone, i) => (
                     <tr class={i % 2 === 0 ? '' : 'bg-surface-alt'}>
-                      <td class="px-4 py-2.5 font-mono font-semibold whitespace-nowrap"><a href={zoneUrl(zone.zone_code_slug)} class="text-brand-700 hover:text-brand-600">{zone.zone_code}</a></td>
-                      <td class="px-4 py-2.5 min-w-[12rem]">{zone.zone_name}</td>
+                      <td class="px-4 py-2.5 font-mono font-semibold whitespace-nowrap"><a href={zoneUrl(zone.zone_code_slug)} class="text-brand-700 hover:text-brand-600">{zone.zone_code}</a><span class="block sm:hidden font-sans font-normal text-xs text-text-secondary whitespace-normal">{zone.zone_name}</span></td>
+                      <td class="px-4 py-2.5 min-w-[12rem] hidden sm:table-cell">{zone.zone_name}</td>
                       <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(zone.max_height_ft, (n) => `${n} ft`)}</td>
                       <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(zone.far, (n) => n.toString())}</td>
                       <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{cell(zone.min_lot_size_sqft, (n) => `${n.toLocaleString('en-US')} sq ft`)}</td>
